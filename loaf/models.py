@@ -89,7 +89,7 @@ class PerpMarketL2(TypedDict):
     # its fee-rate cap.
     takerFee: int
     makerFee: int
-    risk: int  # the maintenance margin factor per 65,536 (initial margin is twice it)
+    risk: int  # the maintenance margin factor per 65,536 (initial margin is at least twice it)
     maxLeverage: int  # the most leverage it takes: 65,536 // (2 x risk), at least 1
     # How far (bp) an order's price may sit from the mark, both edges in (0: no band; a mark of 0
     # bands nothing). A stop's, take's or TP/SL leg's limit is also held within it around its own
@@ -456,7 +456,7 @@ class HoldingDetails(TypedDict):
 
 
 class PerpsLeverage(TypedDict):
-    """A leverage you saved on a perp: a component's ``perpsLeverage`` row, the answer to
+    """A leverage set on a perp: a component's ``perpsLeverage`` row, the answer to
     ``portfolio.set_perps_leverage()``, and a ``perps_leverage_update`` frame's fields."""
 
     ticker: str  # the perp's
@@ -498,7 +498,7 @@ class PortfolioSummary(TypedDict):
 
 class PortfolioComponent(TypedDict):
     """``portfolio.component()``: your recent activity, fees, lifetime volume, holdings' details and
-    saved leverage. A section is ``None`` when its read failed: unread, never empty."""
+    leverage. A section is ``None`` when its read failed: unread, never empty."""
 
     lifetimeVolume: Optional[float]  # dollars traded over the account's lifetime
     applicableFees: Optional[ApplicableFees]  # your fee rates by market type, {spot, perps}
@@ -511,7 +511,8 @@ class PortfolioComponent(TypedDict):
     fundingHistory: Optional[list[FundingPayment]]  # newest first
     holdingDetails: Optional[dict[str, HoldingDetails]]  # by holding ticker
     holdingSparklines: Optional[dict[str, list[float]]]  # by holding ticker: up to 48 closes, oldest first
-    perpsLeverage: Optional[list[PerpsLeverage]]  # the ones saved, one a ticker
+    # The ones set, one a ticker; a perp not listed is at its maxLeverage.
+    perpsLeverage: Optional[list[PerpsLeverage]]
 
 
 __all__ = [

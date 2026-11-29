@@ -401,8 +401,8 @@ class FakeExchange:
       ``None`` serves null), none at all while ``serves_withdraw_fee`` is false
       (an exchange before the fee).
     * ``GET /portfolio/component`` serves as its ``perpsLeverage`` the
-      ``perps_leverage`` saved.
-    * ``PUT /portfolio/perps-leverage`` saves its body's leverage in
+      ``perps_leverage`` set.
+    * ``PUT /portfolio/perps-leverage`` sets its body's leverage in
       ``perps_leverage`` (by ticker) and answers the body.
     * ``POST /l2/allocations``, ``/l2/exits`` and ``/l2/withdrawals`` apply a signed
       op at the account's nonce (``keys["withdrawalNonce"]``, which moves up by one,

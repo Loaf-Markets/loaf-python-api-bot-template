@@ -27,7 +27,6 @@ from .constants import (
     L2_FEE_RATE_CAP,
     MAX_POOL,
     ORDER_TAG_MAX,
-    PERPS_DEFAULT_LEVERAGE,
     PERPS_SPOT_SIDE,
 )
 from .enums import (
@@ -92,7 +91,6 @@ __all__ = [
     "L2_FEE_RATE_CAP",
     "MAX_POOL",
     "ORDER_TAG_MAX",
-    "PERPS_DEFAULT_LEVERAGE",
     "PERPS_SPOT_SIDE",
     # enums
     "OrderSide",

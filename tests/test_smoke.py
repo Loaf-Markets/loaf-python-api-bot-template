@@ -316,7 +316,7 @@ def test_models_list_every_shape():
     assert live["fundingIndex"] is str and get_type_hints(models.PerpsHeldPrice)["price"] is Decimal
     assert all(get_type_hints(models.PerpMarketL2)[k] is Decimal for k in ("minBase", "minQuote", "quoteLimit"))
     assert all(get_type_hints(models.FundingPayment)[k] is Decimal for k in ("base", "payment"))
-    # A summary's perps is None when unread, never an empty account; the saved leverage is the component's.
+    # A summary's perps is None when unread, never an empty account; the perps leverage is the component's.
     summary = get_type_hints(models.PortfolioSummary)
     assert summary["perps"] == Optional[models.PerpsAccount]
     assert summary["withdrawable"] == Optional[Decimal]

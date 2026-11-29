@@ -292,11 +292,11 @@ def test_a_perps_l2_is_no_spot_l2_and_back(exchange, trading_client):
 
 
 # --------------------------------------------------------------------------- #
-# The leverage setting
+# The leverage
 # --------------------------------------------------------------------------- #
 
 
-def test_a_leverage_is_saved_by_ticker(perps_exchange, trading_client):
+def test_a_leverage_is_set_by_ticker(perps_exchange, trading_client):
     portfolio = trading_client().portfolio
     assert portfolio.component().perpsLeverage == []
     assert portfolio.set_perps_leverage("OPRA-PERP", 5) == {"ticker": "OPRA-PERP", "leverage": 5}
@@ -321,7 +321,6 @@ def test_a_leverage_is_saved_by_ticker(perps_exchange, trading_client):
     assert all(list(json.loads(r.content)) == ["ticker", "leverage"] for r in puts)
     for request in puts:
         assert verify_login(_bearer(request))["l2AccountIndex"] == ACCOUNT_INDEX
-    assert loaf.PERPS_DEFAULT_LEVERAGE == 3  # a market with none saved, at most its most
 
 
 @pytest.mark.parametrize(
@@ -347,7 +346,7 @@ def test_a_leverage_is_checked_locally(exchange, trading_client, ticker, leverag
 
 
 @pytest.mark.parametrize("refusal", ["perps: leverage is malformed", "perps: ticker is malformed"])
-def test_a_leverage_the_exchange_refuses_saves_nothing(perps_exchange, trading_client, refusal):
+def test_a_leverage_the_exchange_refuses_sets_nothing(perps_exchange, trading_client, refusal):
     with pytest.raises(loaf.LoafConfigError, match="needs your trading key"):
         trading_client(trading_key=None).portfolio.set_perps_leverage("OPRA-PERP", 3)
     assert perps_exchange.requests == []
@@ -355,6 +354,32 @@ def test_a_leverage_the_exchange_refuses_saves_nothing(perps_exchange, trading_c
     with pytest.raises(loaf.LoafValidationError, match=re.escape(refusal)) as info:
         trading_client().portfolio.set_perps_leverage("OPRA-PERP", 10)
     assert info.value.status_code == 400
+    assert routes(perps_exchange.requests) == ["PUT /portfolio/perps-leverage"]
+    assert perps_exchange.perps_leverage == {}
+
+
+@pytest.mark.parametrize(
+    "status, refusal, error",
+    [
+        (
+            409,
+            "perps: your open orders do not fit their margin at this leverage; cancel them, then set it again",
+            loaf.LoafConflictError,
+        ),
+        (
+            503,
+            "perps: the engine did not confirm the leverage; set it again in a moment",
+            loaf.LoafServiceUnavailableError,
+        ),
+    ],
+)
+def test_a_leverage_the_engine_refuses(perps_exchange, trading_client, status, refusal, error):
+    # The engine's answer: open orders that do not fit (409), or no confirmation (503), which the
+    # SDK raises from the one PUT, never resent (only GET and DELETE are retried).
+    perps_exchange.queue("/portfolio/perps-leverage", error_reply(status, refusal))
+    with pytest.raises(error, match=re.escape(refusal)) as info:
+        trading_client().portfolio.set_perps_leverage("OPRA-PERP", 10)
+    assert info.value.status_code == status
     assert routes(perps_exchange.requests) == ["PUT /portfolio/perps-leverage"]
     assert perps_exchange.perps_leverage == {}
 

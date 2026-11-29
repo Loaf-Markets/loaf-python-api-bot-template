@@ -219,19 +219,20 @@ read from the working tree, so they stay accurate either way.
 To pin to a release rather than track `main`:
 
 ```bash
-git checkout v0.7.0
+git checkout v0.8.0
 ```
 
 Releases are tagged from `v0.3.0` onward. While the SDK is pre-1.0, a breaking
-change bumps the **minor** version — so `0.6.x` → `0.7.0` is the signal to
+change bumps the **minor** version — so `0.7.x` → `0.8.0` is the signal to
 re-read this README before upgrading. [CHANGELOG.md](CHANGELOG.md) lists what
-each release changed and what to change in a bot (0.7.0 gave each market its
-own tick and lot, and every perps read its actual value as an exact
-`Decimal`; 0.6.0 moved the perps reads to the portfolio and the market, and
-gave every order refusal a `code`; 0.5.0 replaced the API key and the bare
-80-hex `LOAF_SECRET_KEY` with the one `LOAF_TRADING_KEY`, §2). Expect that
-signal often while Loaf is on testnet; an old pin is the most common reason
-a bot stops matching these docs.
+each release changed and what to change in a bot (0.8.0 removed
+`loaf.PERPS_DEFAULT_LEVERAGE`, the web app's starting leverage and nothing the
+exchange holds; 0.7.0 gave each market its own tick and lot, and every perps
+read its actual value as an exact `Decimal`; 0.6.0 moved the perps reads to
+the portfolio and the market, and gave every order refusal a `code`; 0.5.0
+replaced the API key and the bare 80-hex `LOAF_SECRET_KEY` with the one
+`LOAF_TRADING_KEY`, §2). Expect that signal often while Loaf is on testnet; an
+old pin is the most common reason a bot stops matching these docs.
 
 ---
 
@@ -245,7 +246,7 @@ Create one `LoafClient` and reach everything through grouped resources:
 | `loaf.orders` | place (signed) and replace orders, stop & take (conditional) orders; cancel one, all, a market's or a tag's, on a timer (`cancel_after`) or by order number |
 | `loaf.perps` | your margin pools and positions, margin moves and exits (signed) |
 | `loaf.funds` | withdraw USDC to your own wallet (signed) |
-| `loaf.portfolio` | balances, holdings, perps and your perps leverage setting; recent activity and fees |
+| `loaf.portfolio` | balances, holdings, perps and your perps leverage (held by the exchange); recent activity and fees |
 | `loaf.history` | paginated order, trade & funding history, cancelled & active orders |
 
 Responses are `LoafObject`s — dicts that also allow attribute access, so
@@ -287,9 +288,9 @@ funds.withdraw(amount)                POST   /l2/withdrawals        (signed; wit
 funds.resubmit(signed_body)           POST   /l2/withdrawals        (re-send unchanged)
 
 portfolio.summary()                   GET    /portfolio/summary     (balances, holdings, perps)
-portfolio.component()                 GET    /portfolio/component   (recent activity, fees, lifetime volume, holdings' details, saved leverage)
+portfolio.component()                 GET    /portfolio/component   (recent activity, fees, lifetime volume, holdings' details, leverage)
 portfolio.set_perps_leverage(ticker, leverage)
-                                      PUT    /portfolio/perps-leverage (your leverage setting on a perp)
+                                      PUT    /portfolio/perps-leverage (your leverage on a perp)
 
 history.orders() / trades() / funding()
                                       GET    /history/orders, /history/trades, /history/funding
@@ -959,7 +960,7 @@ loaf.orders.limit_buy("MUS-PERP", quantity=2, price=101.5, pool=0)   # a long fr
 loaf.orders.limit_sell("MUS-PERP", quantity=2, price=104, pool=0, reduce_only=True)
 loaf.perps.position(market=perp.marketIndex, pool=0)  # base, entryPrice, notional, liquidationPrice, ...
 loaf.history.funding()                                # your funding payments, newest first
-loaf.portfolio.set_perps_leverage("MUS-PERP", 5)      # your leverage setting on it (the web app's)
+loaf.portfolio.set_perps_leverage("MUS-PERP", 5)      # your leverage on it (the exchange holds your initial margin at it)
 loaf.perps.return_margin(1_000.25, pool=0)            # pool 0 -> spot
 ```
 
@@ -1073,18 +1074,20 @@ then `None` without one.
   the band refuses waits `ARMED` until the mark lets it in, its life ends, its
   account's epoch moves or its position closes (see **Stop & take orders**).
   Measure from the mark, never the index: they can be up to 2 % apart.
-- **Leverage.** `loaf.portfolio.set_perps_leverage(ticker, leverage)` saves
-  your leverage on a perp: a whole number from 1 to the market's `maxLeverage`.
-  `portfolio.component().perpsLeverage` lists the ones saved, `{ticker,
-  leverage}`, and `ws.on_perps_leverage` brings each one saved; a market with
-  none is at `loaf.PERPS_DEFAULT_LEVERAGE` (3), and any leverage reads at most
-  the market's most. It is the web app's setting, as on Hyperliquid: the web
-  app sizes an order's margin by it, and shows a position's margin
-  `notional / leverage` and ROE `unrealized PnL / (entryQuote / leverage)`.
-  The exchange's margin checks never read it: they use the
-  market's terms (`risk`, any initial-margin tiers, and a tenth of a pool's
-  notional when collateral leaves it), so no order or allocate of the SDK
-  reads it.
+- **Leverage.** `loaf.portfolio.set_perps_leverage(ticker, leverage)` sets
+  your leverage on a perp: a whole number from 1 to the market's `maxLeverage`,
+  held per market (a perp relisted on its ticker starts with none).
+  `portfolio.component().perpsLeverage` lists the ones set, `{ticker,
+  leverage}`, each at most the market's most, and `ws.on_perps_leverage`
+  brings each one set; a market with none is held at its `maxLeverage`. The
+  exchange holds your initial margin on the market at the larger of
+  1 / leverage and the market's own (2 x `risk`, plus any initial-margin
+  tiers): orders, free margin, withdrawable and allocates. Maintenance and
+  liquidation do not move. The web app sends its form's leverage (3x, at most
+  the market's most, on a market with none set and no position, else what is
+  held, unless you pick another) before an opening order, so trading a market
+  there sets it. A position's margin is `notional / leverage` and its ROE
+  `unrealized PnL / (entryQuote / leverage)` at the leverage held.
 - **Live, no polling.** `ws.on_perps_account` replaces your pools after every
   commit that touches them, and `on_trade` and `on_funding_payment` bring your
   fills and payments. Between pushes, from each `perps:markets` row
@@ -1405,8 +1408,8 @@ frames:
   change),
   `l2_keys_update` (`on_l2_keys`) a change to your account's keys (a reset of
   your trading key, say: read `GET /l2/keys` once), and
-  `perps_leverage_update` (`on_perps_leverage`) a leverage you saved on a perp,
-  `{ticker, leverage}`.
+  `perps_leverage_update` (`on_perps_leverage`) a leverage set on a perp, once
+  the exchange holds it, `{ticker, leverage}`.
 - `order_update` carries the whole committed order, with its `expiryMs`. For an
   order that trades immediately it can arrive after the fill frames and already
   show FILLED. Stop and take orders (TP/SL legs included) ride the same frame,
@@ -1697,7 +1700,8 @@ A perps allocate or exit raises the same errors, with
 `PerpsOutcomeUnknownError` in place of `OrderOutcomeUnknownError` (re-send it
 with `loaf.perps.resubmit(e.signed_body)`); its refusals by the exchange's
 rules (above your available spot USDC, a pool left under initial margin, or
-under a tenth of its positions' notional or an initial-margin tier's extra
+under a tenth of its positions' notional or, per market, the larger of an
+initial-margin tier's extra and your leverage's (`set_perps_leverage`)
 (`TRANSFER_MARGIN_FLOOR`), the nonce) are plain `LoafAPIError`s with status
 422, and applied nothing. A withdrawal raises the same errors too, each
 refusal with its code (422 by the exchange's rules, 401 `INVALID_SIGNATURE`

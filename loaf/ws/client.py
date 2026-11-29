@@ -40,7 +40,7 @@ perps:markets       public    every perp's live state, about once a second, and 
                               when they change
 portfolio           PRIVATE   your order transitions, fills, queue places, whole L2 balance book,
                               perps account (and its snapshot about once a second), funding
-                              payments, holdings, transfers, fees, keys and saved perps leverage
+                              payments, holdings, transfers, fees, keys and perps leverage
 ==================  ========  ===========================================
 
 A market channel's frames name its market as ``ticker``, the channel's own
@@ -613,10 +613,10 @@ class LoafWebSocketClient:
         return self.on(WSMessageType.L2_KEYS_UPDATE, handler)
 
     def on_perps_leverage(self, handler: Handler | None = None) -> Any:
-        """You saved a leverage on a perp (``perps_leverage_update``:
+        """A leverage was set on a perp (``perps_leverage_update``:
         ``{ticker, leverage}``), here
         (:meth:`loaf.resources.portfolio.PortfolioResource.set_perps_leverage`)
-        or in the web app: replace that ticker's row of
+        or in the web app, and the exchange holds it: replace that ticker's row of
         ``portfolio.component().perpsLeverage``."""
         return self.on(WSMessageType.PERPS_LEVERAGE_UPDATE, handler)
 

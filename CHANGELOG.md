@@ -4,6 +4,34 @@ What each release changed, and what to change in a bot. While the SDK is
 pre-1.0, a breaking change bumps the minor version (README §4). The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.8.0 (unreleased)
+
+For the leverage the exchange's matching engine holds: the docs say what
+`portfolio.set_perps_leverage` sets and what a market with none set is held
+at, and the web app's order form's starting leverage leaves the SDK.
+
+### Breaking
+
+- **`loaf.PERPS_DEFAULT_LEVERAGE` is removed.** It was 3, the web app's order
+  form's starting leverage, and nothing the exchange holds: a market with no
+  leverage set is held at its `maxLeverage`. What to change: a bot that read
+  it names its own number, and sets it with `portfolio.set_perps_leverage`.
+
+### Fixed
+
+- The leverage docs: they said the exchange never reads
+  `portfolio.set_perps_leverage`, that a market with none set is at 3x, and
+  that a perp relisted on its ticker keeps its leverage. The exchange's
+  matching engine holds your initial margin on the market at it (orders, free
+  margin, withdrawable and allocates; never maintenance or liquidation), and a
+  market with none set is held at its `maxLeverage`. It is held per market, so
+  a relisted perp starts with none. A 409 (`LoafConflictError`: your open
+  orders do not fit) and a 503 (`LoafServiceUnavailableError`: not confirmed;
+  not resent) from `set_perps_leverage` are now documented, and so is the
+  leverage's part in an allocate's or `return_margin`'s
+  `TRANSFER_MARGIN_FLOOR` (per market, the larger of an initial-margin tier's
+  extra and the leverage's).
+
 ## 0.7.0 (2026-11-27)
 
 For each market's own tick and lot, the perps reads as actual values, the

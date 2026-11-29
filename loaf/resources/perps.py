@@ -157,8 +157,10 @@ class PerpsResource(Resource):
           the engine's ``value < 0`` or ``value < requirement``, before any
           rounding. Collateral can leave the pool only at K1's initial margin,
           a value of at least twice the requirement, and while the pool also
-          keeps a tenth of its positions' ``notional`` and any initial-margin
-          tier's extra, otherwise the exchange answers 422
+          keeps a tenth of its positions' ``notional`` and, per market, the
+          larger of any initial-margin tier's extra and your leverage's
+          (:meth:`~loaf.resources.portfolio.PortfolioResource.set_perps_leverage`),
+          otherwise the exchange answers 422
           ``TRANSFER_MARGIN_FLOOR``. The three are ``None`` together when the
           engine's summary of the pool is past its range;
         * a position's ``ticker``, ``qem``, ``risk``, ``maxLeverage`` and
@@ -318,7 +320,8 @@ class PerpsResource(Resource):
         """Move ``amount`` USDC out of margin pool ``pool`` (0 to 7) back to
         your spot balance. The exchange refuses it (422) when it would leave the
         pool below initial margin (twice its maintenance requirement), or below
-        a tenth of its positions' notional or an initial-margin tier's extra
+        a tenth of its positions' notional or, per market, the larger of an
+        initial-margin tier's extra and your leverage's (``set_perps_leverage``)
         (``TRANSFER_MARGIN_FLOOR``), while the price of an active market the
         pool holds is stale, or above what the perps markets' backing can pay
         out. See :meth:`allocate`."""

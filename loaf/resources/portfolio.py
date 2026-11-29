@@ -6,7 +6,8 @@ recent activity lists of :meth:`PortfolioResource.component` are capped:
 ``tradeHistory``, ``orderHistory`` and ``fundingHistory`` at 20,
 ``offeringOrders`` at 50, and ``transfers`` at 50. Use
 :mod:`loaf.resources.history` for deeper, paginated history.
-:meth:`PortfolioResource.set_perps_leverage` saves your leverage on a perp.
+:meth:`PortfolioResource.set_perps_leverage` sets your leverage on a perp, the
+one the exchange holds your initial margin at.
 """
 
 from __future__ import annotations
@@ -70,33 +71,46 @@ class PortfolioResource(Resource):
         return _served.read(answer, _served.summary, "GET /portfolio/summary")
 
     def set_perps_leverage(self, ticker: str, leverage: int) -> Any:
-        """``PUT /portfolio/perps-leverage`` — save your leverage on a perp,
+        """``PUT /portfolio/perps-leverage`` — set your leverage on a perp,
         named by its ticker (``"MUS-PERP"``).
 
         ``leverage`` is a whole number from 1 to the market's ``maxLeverage``,
-        which the exchange checks. It keeps one a ticker for your account (a
-        perp relisted on its ticker reads the same one) and answers it,
-        ``{ticker, leverage}`` (:class:`~loaf.models.PerpsLeverage`);
-        :meth:`component` lists them as ``perpsLeverage``, and your
-        ``portfolio`` channel brings each one saved
+        which the exchange checks. It is held per market: a perp relisted on
+        its ticker starts with none set (held at its ``maxLeverage``). It
+        answers the leverage set, ``{ticker, leverage}``
+        (:class:`~loaf.models.PerpsLeverage`); :meth:`component` lists them as
+        ``perpsLeverage``, and your ``portfolio`` channel brings each one set
         (:meth:`~loaf.ws.client.LoafWebSocketClient.on_perps_leverage`).
 
-        It is the web app's leverage setting, as on Hyperliquid: the web app
-        sizes an order's margin by it, and shows a position's margin (its
-        notional / leverage) and ROE (its unrealized PnL / (entry notional /
-        leverage)) by it. The exchange's margin checks never read it: they use
-        the market's terms (its ``risk``, any initial-margin tiers, and a tenth
-        of a pool's notional when collateral leaves it), so no order or margin
-        move of this SDK reads it.
+        The exchange's matching engine holds your account's initial margin on
+        the market at the larger of 1 / leverage and the market's own (2 x
+        ``risk``, plus any initial-margin tiers by position size): at an
+        order's admission, in a pool's free margin, in the withdrawable, and on
+        an allocate out of a pool. Maintenance margin and liquidation do not
+        move with it. A market with none set is held at its own, its
+        ``maxLeverage``. The web app sends its order form's leverage (3x, at
+        most the market's most, on a market with none set and no position, else
+        what is held, unless you pick another) before an opening order, so
+        trading a market in the web app sets it: a bot's orders are margined at
+        whatever was set last, by the bot or the web app. A position's margin
+        (its notional / leverage) and ROE (its unrealized PnL / (entry notional
+        / leverage)) are its figures at the leverage held.
 
         Raises:
             LoafConfigError: no trading key.
             LoafValidationError: refused locally (``status_code`` 0, nothing
                 sent): a leverage out of range, a malformed ticker or a spot
-                market's; or by the exchange (400), saving nothing:
+                market's; or by the exchange (400), nothing set:
                 ``perps: ticker is malformed`` (no perp has this ticker) or
                 ``perps: leverage is malformed`` (above the market's most).
-            LoafAPIError: the exchange refused it otherwise. Nothing was saved.
+            LoafConflictError: 409 ``perps: your open orders do not fit their
+                margin at this leverage; cancel them, then set it again``: the
+                leverage is unchanged. Cancel them, then set it again.
+            LoafServiceUnavailableError: 503 ``perps: the engine did not
+                confirm the leverage; set it again in a moment``: the old or
+                the new leverage may be in force. Set it again; the SDK does not
+                resend it.
+            LoafAPIError: the exchange refused it otherwise. Nothing was set.
         """
         whole = isinstance(leverage, numbers.Integral) and not isinstance(leverage, bool)
         if not whole or not 1 <= int(leverage) <= MAX_PERPS_LEVERAGE:
@@ -107,7 +121,7 @@ class PortfolioResource(Resource):
         _check_market_ticker(ticker)
         if not ticker.endswith("-PERP"):
             raise _client_validation_error(
-                f"{ticker} is a spot market: a leverage is saved on a perp, whose ticker ends in -PERP"
+                f"{ticker} is a spot market: a leverage is set on a perp, whose ticker ends in -PERP"
             )
         return self._client.request(
             "PUT",
@@ -117,8 +131,8 @@ class PortfolioResource(Resource):
 
     def component(self) -> Any:
         """``GET /portfolio/component`` — your recent activity, fees, lifetime
-        volume, holdings' details and saved leverage, nothing :meth:`summary`
-        carries.
+        volume, holdings' details and the leverage set on each perp, nothing
+        :meth:`summary` carries.
 
         Returns ``{lifetimeVolume, applicableFees, offeringOrders, openOrders,
         tradeHistory, orderHistory, transfers, fundingHistory, holdingDetails,
@@ -153,10 +167,10 @@ class PortfolioResource(Resource):
         its ticker: up to 48, oldest first (draw its entry price, then them,
         then its mark).
 
-        ``perpsLeverage`` is the leverage you saved on each perp
-        (:meth:`set_perps_leverage`), ``{ticker, leverage}``. A market you
-        saved none on is at :data:`~loaf.constants.PERPS_DEFAULT_LEVERAGE` (3),
-        and any leverage reads at most the market's ``maxLeverage``.
+        ``perpsLeverage`` is the leverage set on each perp (here, with
+        :meth:`set_perps_leverage`, or in the web app), ``{ticker, leverage}``,
+        at most the market's ``maxLeverage``. A perp not listed is held at its
+        ``maxLeverage``; ``[]`` before your account exists.
 
         Raises:
             LoafServerError: no section could be read (500 ``Failed to fetch
