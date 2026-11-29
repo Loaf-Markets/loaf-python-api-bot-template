@@ -4,7 +4,7 @@ What each release changed, and what to change in a bot. While the SDK is
 pre-1.0, a breaking change bumps the minor version (README §4). The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.8.0 (unreleased)
+## 0.8.0 (2026-11-30)
 
 For the leverage the exchange's matching engine holds: the docs say what
 `portfolio.set_perps_leverage` sets and what a market with none set is held
