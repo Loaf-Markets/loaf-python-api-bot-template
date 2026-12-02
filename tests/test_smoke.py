@@ -56,7 +56,10 @@ def test_loaf_object_access():
 
 
 def test_derive_ws_url():
-    assert derive_ws_url("https://api.loafmarkets.com/api") == "wss://api.loafmarkets.com/ws"
+    assert (
+        derive_ws_url("https://api-testnet.loafmarkets.com/api")
+        == "wss://api-testnet.loafmarkets.com/ws"
+    )
     assert derive_ws_url("http://localhost:8005/api") == "ws://localhost:8005/ws"
     assert derive_ws_url("http://localhost:8005/api/") == "ws://localhost:8005/ws"
 

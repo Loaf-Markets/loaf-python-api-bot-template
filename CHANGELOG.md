@@ -4,6 +4,20 @@ What each release changed, and what to change in a bot. While the SDK is
 pre-1.0, a breaking change bumps the minor version (README §4). The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+For the API's new host: Loaf's API moves from `api.loafmarkets.com` to
+`api-testnet.loafmarkets.com`.
+
+### Changed
+
+- **The default base URL is `https://api-testnet.loafmarkets.com/api`**, and
+  so the default WebSocket URL is `wss://api-testnet.loafmarkets.com/ws`. Both
+  were on `api.loafmarkets.com`. What to change: a `.env` copied from
+  `.env.example` sets `LOAF_API_BASE_URL` to the old host, so set it to the
+  new one. Do the same for any `base_url=`, `LOAF_WS_URL` or `ws_url=` that
+  names the old host.
+
 ## 0.8.0 (2026-11-30)
 
 For the leverage the exchange's matching engine holds: the docs say what

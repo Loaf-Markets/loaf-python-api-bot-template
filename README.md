@@ -89,7 +89,7 @@ cp .env.example .env
 chmod 600 .env   # only you can read it: it holds your trading key
 # edit .env:
 #   LOAF_TRADING_KEY=<the loaf_tk_... string, whole>
-#   LOAF_API_BASE_URL=https://api.loafmarkets.com/api   # or http://localhost:8005/api for local dev
+#   LOAF_API_BASE_URL=https://api-testnet.loafmarkets.com/api   # or http://localhost:8005/api for local dev
 #   LOAF_MAX_SLIPPAGE_BPS=200   # optional: max slippage in basis points (100 = 1%), see Placing orders
 ```
 
@@ -1785,12 +1785,12 @@ error mapping and codes, and the WebSocket client with its beat.
   own wallet (`loaf.funds`).
 - Your trading key is the one credential: its login tokens authenticate the
   private WebSocket channel too, and identify the account it streams.
-- The default base URL is the **production API** (`https://api.loafmarkets.com/api`).
-  While Loaf is on testnet, set `LOAF_API_BASE_URL` to the testnet API that
-  Loaf's own documentation or web app names, never to one someone hands you:
-  the base URL is as sensitive as your trading key (§2). For local dev, set it
-  to your dev server (e.g. `http://localhost:8005/api`; plain `http://` to
-  another machine on your own network needs `LoafClient(allow_http=True)`).
+- The default base URL is Loaf's **testnet API**
+  (`https://api-testnet.loafmarkets.com/api`). Set `LOAF_API_BASE_URL` only to
+  a URL Loaf's own documentation or web app names, never to one someone hands
+  you: the base URL is as sensitive as your trading key (§2). For local dev,
+  set it to your dev server (e.g. `http://localhost:8005/api`; plain `http://`
+  to another machine on your own network needs `LoafClient(allow_http=True)`).
   For a local server using a self-signed cert, pass
   `LoafClient(verify=False)` — which disables TLS verification (MITM protection),
   so use it only against a trusted localhost, never a remote host.

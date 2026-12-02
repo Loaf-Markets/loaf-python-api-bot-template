@@ -17,10 +17,10 @@ from ._version import __version__
 # Connection
 # --------------------------------------------------------------------------- #
 
-#: Default REST base URL — the production Loaf API (every route is mounted under
+#: Default REST base URL — Loaf's testnet API (every route is mounted under
 #: ``/api``). For local development against a dev server, set ``LOAF_API_BASE_URL``
 #: (or pass ``base_url=``), e.g. ``http://localhost:8005/api``.
-DEFAULT_BASE_URL = "https://api.loafmarkets.com/api"
+DEFAULT_BASE_URL = "https://api-testnet.loafmarkets.com/api"
 
 #: Environment variables the client reads when arguments are omitted.
 ENV_TRADING_KEY = "LOAF_TRADING_KEY"
