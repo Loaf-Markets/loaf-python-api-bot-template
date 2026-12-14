@@ -16,7 +16,11 @@ positions and moves your margin, naming a perp by its ``marketIndex`` (0 to
 **Pools.** Your perps margin is USDC held in pools: pool 0, the cross pool
 (up to 8 markets), and the isolated pools 1 to 7 (one market each), each
 margined by its own collateral alone; an order trades from the pool it names
-(``pool=``, 0 by default). USDC moves between your spot balance and a pool, or
+(``pool=``, 0 by default). A market is held in one pool at a time: an order
+that is not reduce-only is refused
+(``INVALID_REQUEST``, ``l2 perps: the market is held in another pool of the account``)
+while another of your pools holds a position, or an open order that is not
+reduce-only, in its market. USDC moves between your spot balance and a pool, or
 between two pools, by an allocate (:meth:`PerpsResource.add_margin`,
 :meth:`PerpsResource.return_margin`, :meth:`PerpsResource.allocate`). An
 isolated pool with no position and no order that may open one is swept back

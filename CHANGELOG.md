@@ -6,8 +6,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
-For the API's new host: Loaf's API moves from `api.loafmarkets.com` to
-`api-testnet.loafmarkets.com`.
+For the API's new host and the exchange's one pool for each perps market:
+Loaf's API moves from `api.loafmarkets.com` to `api-testnet.loafmarkets.com`,
+and the exchange holds each perps market in one of your pools at a time.
 
 ### Changed
 
@@ -17,6 +18,11 @@ For the API's new host: Loaf's API moves from `api.loafmarkets.com` to
   `.env.example` sets `LOAF_API_BASE_URL` to the old host, so set it to the
   new one. Do the same for any `base_url=`, `LOAF_WS_URL` or `ws_url=` that
   names the old host.
+- **A market is held in one pool at a time.** The README's Perps and Stop &
+  take orders sections, and the docs of `loaf.perps` and `loaf.orders`, say
+  what the exchange refuses and what a stop or take that fires meets. What to
+  change: a bot that trades one market from two pools closes one first, or
+  trades from one pool.
 
 ## 0.8.0 (2026-11-30)
 

@@ -108,12 +108,16 @@ long, or shrinks a short, and a SELL the other way round. Each order trades
 from one margin pool, ``pool=``: 0, the cross pool (the default), or an
 isolated pool, 1 to 7 (fund it first, :meth:`~loaf.resources.perps.PerpsResource.add_margin`).
 ``reduce_only=True`` lets its fills only shrink the pool's position. The SDK
-signs both, and refuses either on a spot market. TP/SL legs attach to a perp's
-BUY or SELL (a SELL's mirrored: its take-profit below, its stop-loss above),
-never to a reduce-only one; each leg is a reduce-only order on the other side,
-in the order's pool. An expired perp takes no orders: close a position in it
-with :meth:`~loaf.resources.perps.PerpsResource.exit`. Every order on a perp,
-a stop, a take and a TP/SL leg alike, signs its market's larger fee,
+signs both, and refuses either on a spot market. A market is held in one pool
+at a time: an order that is not reduce-only is refused
+(``INVALID_REQUEST``, ``l2 perps: the market is held in another pool of the account``)
+while another of your pools holds a position, or an open order that is not
+reduce-only, in its market. TP/SL legs attach to a perp's BUY or SELL (a SELL's
+mirrored: its take-profit below, its stop-loss above), never to a reduce-only
+one; each leg is a reduce-only order on the other side, in the order's pool. An
+expired perp takes no orders: close a position in it with
+:meth:`~loaf.resources.perps.PerpsResource.exit`. Every order on a perp, a
+stop, a take and a TP/SL leg alike, signs its market's larger fee,
 ``max(market.l2.takerFee, market.l2.makerFee)`` per 1,000,000 as the SDK last
 read the market, as its fee-rate cap, as the web app does (a spot order signs
 :data:`~loaf.constants.L2_FEE_RATE_CAP`): the exchange holds your perps rates
@@ -1036,6 +1040,12 @@ class OrdersResource(Resource):
               ...``) for a pool with no room for its market (an isolated pool
               holding another market, or a ninth market in pool 0). Nothing is
               held, so the row can still fail when it fires.
+            * On a perp, a row that is not reduce-only is refused at placement
+              (``INVALID_REQUEST``,
+              ``l2 perps: the market is held in another pool of the account``)
+              while another of your pools holds its market. A row that fires
+              while another pool holds the market is ``FAILED``, with that
+              text as its ``rejectionReason``.
             * A re-send of the same signed order answers with the same
               ``orderId`` whatever the row's status, but the checks run again
               first.
