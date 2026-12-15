@@ -877,6 +877,7 @@ market's band around its trigger price` as its `rejectionReason`.
 | `LoafValidationError` (400) | **Minimum order value** — the same floor as a plain order, measured at the price the row will *book* at — for a `*_MARKET` type the trigger moved by your max slippage. A SELL for your whole holding is exempt. Re-checked when the row fires. |
 | `LoafValidationError` (400) | **Perps margin at the trigger** — `INSUFFICIENT_BALANCE`, `Insufficient available balance for this order`: on a perp, a row that is not reduce-only whose pool's initial margin, beside the pool's open orders, cannot back it with the row's market valued at its trigger (the pool's other markets at the mark; a unified account's pool-0 row counts its spot USDC). Nothing is held: the row can still FAIL when it fires. |
 | `LoafValidationError` (400) | **Perps pool full** — `INVALID_REQUEST`, `l2 perps: the pool is full (8 positions in the cross pool, 1 in an isolated pool)`: a perps row that is not reduce-only for a market its pool has no room for (an isolated pool holding another market, or a ninth market in pool 0). |
+| `LoafValidationError` (400) | **Perps market held in another pool** — `INVALID_REQUEST`, `l2 perps: the market is held in another pool of the account`: a perps row that is not reduce-only while another of your pools holds its market (a position, or an open order that is not reduce-only). A row that fires while another pool holds the market FAILS, with that text as its `rejectionReason`. |
 | `LoafValidationError` (400) | **Perps limit outside the band around its trigger** — `PRICE_BAND`, `l2 perps: the price is outside the market's band around its trigger price`: on a perp, a row whose limit lies outside the market's band around its trigger, `\|limit − trigger\| × 10,000 > band × trigger`. A TP/SL leg is checked so too, and refuses its whole order (the text prefixed `attached_legs[<i>]: `). The SDK keeps the `*_MARKET` and leg prices it derives inside; a `*_LIMIT` row's `price` is signed as given. |
 
 A `*_MARKET` type is a **protected limit, not a market order**. The SDK signs
@@ -942,7 +943,11 @@ A perp (its ticker is its asset's with `-PERP` appended, its `market.type`
 `"PERP"`) trades a perpetual future settled in USDC: a BUY opens or grows a
 long (or shrinks a short), a SELL the other way round. Your margin is USDC held
 in **pools**: pool 0, the cross pool (up to 8 markets), and the isolated pools
-1 to 7 (one market each), each margined by its own collateral alone. Fund a
+1 to 7 (one market each), each margined by its own collateral alone. A market
+is held in one pool at a time: an order that is not reduce-only is refused
+(`INVALID_REQUEST`, `l2 perps: the market is held in another pool of the account`)
+while another of your pools holds a position, or an open order that is not
+reduce-only, in its market. Fund a
 pool from your spot USDC, trade from it, and move what is left back. An
 isolated pool hands back what it no longer backs by itself: once it holds no
 position and no order that may open one, the engine moves its collateral into
